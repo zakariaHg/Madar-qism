@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>مدار القسم — v20</title>
+  <style>
+    :root {
+      --bg:#eef2f7; --surface:#fff; --surface-2:#f8fafc; --ink:#0f172a; --muted:#64748b;
+      --line:#e2e8f0; --primary:#4f46e5; --ok:#059669; --danger:#e11d48; --danger-soft:#fff1f2; --ok-soft:#ecfdf5; --warn-soft:#fffbeb; --warn:#b45309;
+    }
+    * { box-sizing:border-box; font-family:system-ui,-apple-system,"Segoe UI",sans-serif; }
+    body { margin:0; background:var(--bg); color:var(--ink); padding:12px; }
+    .wrap { max-width:660px; margin:0 auto; display:grid; gap:12px; padding-bottom:48px; }
+    .top { position:sticky; top:8px; z-index:40; background:#fff; border:1px solid var(--line); border-radius:18px; padding:10px 12px; display:flex; align-items:center; justify-content:space-between; gap:8px; }
+    .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+    .between { justify-content:space-between; }
+    .icon-btn { position:relative; width:38px; height:38px; border-radius:11px; border:1px solid var(--line); background:#fff; color:var(--ink); font-weight:900; cursor:pointer; }
+    .icon-btn:disabled { opacity:.4; cursor:not-allowed; }
+    .dot { position:absolute; top:-5px; left:-5px; min-width:18px; height:18px; border-radius:999px; background:var(--danger); color:#fff; font-size:11px; display:grid; place-items:center; }
+    .card { background:#fff; border:1px solid var(--line); border-radius:18px; padding:14px; display:grid; gap:10px; }
+    .nav { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+    .nav-btn { border:1px solid var(--line); background:var(--surface-2); color:var(--ink); padding:11px 12px; border-radius:12px; font-weight:800; font-size:.86rem; cursor:pointer; display:flex; align-items:center; justify-content:space-between; }
+    .nav-btn.active { background:var(--primary); color:#fff; border-color:var(--primary); }
+    .modes { display:flex; gap:4px; background:var(--surface-2); padding:4px; border-radius:12px; border:1px solid var(--line); }
+    .mode-btn { flex:1; border:0; background:transparent; color:var(--muted); padding:8px; border-radius:9px; font-weight:800; font-size:.82rem; cursor:pointer; }
+    .mode-btn.active { background:#fff; color:var(--primary); box-shadow:0 2px 6px rgba(15,23,42,.08); }
+    .chip { font-size:.74rem; font-weight:800; padding:2px 8px; border-radius:999px; background:#e2e8f0; }
+    .chip.ok { background:var(--ok-soft); color:var(--ok); }
+    .chip.rose { background:var(--danger-soft); color:var(--danger); }
+    .chip.warn { background:var(--warn-soft); color:var(--warn); }
+    .input, .select, .textarea { width:100%; padding:10px 12px; border-radius:12px; border:1px solid var(--line); background:var(--surface-2); font-size:.9rem; }
+    .btn { border:1px solid var(--line); background:#fff; color:var(--ink); padding:9px 12px; border-radius:12px; font-weight:800; font-size:.84rem; cursor:pointer; text-decoration:none; display:inline-flex; align-items:center; gap:6px; }
+    .btn.primary { background:var(--primary); color:#fff; border-color:var(--primary); }
+    .btn.ok { background:var(--ok); color:#fff; border-color:var(--ok); }
+    .btn.danger { background:var(--danger-soft); color:var(--danger); border-color:#fecdd3; }
+    .item { border:1px solid var(--line); background:var(--surface-2); border-radius:14px; padding:11px; display:grid; gap:8px; }
+    .muted { color:var(--muted); font-size:.82rem; }
+    .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+    .kpis { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
+    .kpi { background:#fff; border:1px solid var(--line); border-radius:14px; padding:10px; display:grid; gap:2px; }
+    .kpi strong { font-size:1.3rem; }
+    .att-img { width:100%; max-height:240px; object-fit:cover; border-radius:10px; border:1px solid var(--line); }
+    .att-vid { width:100%; max-height:260px; border-radius:10px; border:1px solid var(--line); background:#000; }
+    .menu { position:fixed; top:66px; left:12px; width:min(300px,calc(100vw - 24px)); background:#fff; border:1px solid var(--line); border-radius:16px; box-shadow:0 16px 36px rgba(15,23,42,.18); padding:8px; display:none; z-index:90; }
+    .menu.open { display:grid; gap:4px; }
+    .menu-head { padding:8px 10px; border-bottom:1px solid var(--line); margin-bottom:4px; }
+    .menu button { border:0; background:transparent; text-align:right; padding:10px; border-radius:10px; font-weight:800; cursor:pointer; color:var(--ink); display:flex; align-items:center; justify-content:space-between; width:100%; }
+    .menu button:hover { background:var(--surface-2); }
+    .menu-sep { height:1px; background:var(--line); margin:4px 0; }
+    .backdrop { position:fixed; inset:0; background:rgba(15,23,42,.45); display:none; align-items:flex-end; justify-content:center; padding:12px; z-index:100; }
+    .backdrop.open { display:flex; }
+    .sheet { width:100%; max-width:640px; max-height:86dvh; overflow:auto; background:#fff; border-radius:22px; padding:16px; display:grid; gap:10px; }
+    .toast { position:fixed; bottom:14px; left:50%; transform:translateX(-50%); background:#0f172a; color:#fff; padding:9px 16px; border-radius:999px; font-weight:800; font-size:.83rem; opacity:0; transition:.2s; z-index:120; pointer-events:none; }
+    .toast.show { opacity:1; }
+    .err { display:none; background:#fff1f2; border:1px solid #fecdd3; color:#9f1239; padding:10px; border-radius:12px; font-size:.82rem; }
+    .print-area { display:none; }
+    @media print {
+      body { background:#fff; padding:0; }
+      .wrap, .menu, .backdrop, .toast { display:none !important; }
+      .print-area { display:block; padding:16px; }
+      table { width:100%; border-collapse:collapse; margin-top:12px; }
+      th, td { border:1px solid #cbd5e1; padding:8px; text-align:right; font-size:12px; }
+    }
+    @media (max-width:560px) { .grid2, .kpis { grid-template-columns:1fr; } }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="err" id="errBox"></div>
+
+    <header class="top">
+      <div class="row">
+        <button class="icon-btn" id="btnBack" disabled>→</button>
+        <button class="icon-btn" id="btnHome">⌂</button>
+        <div>
+          <div style="font-weight:900;font-size:.95rem;" id="hdrTitle">مدار القسم</div>
+          <div class="muted" id="hdrSub">زكرياء الدواويس • 2026/2027</div>
+        </div>
+      </div>
+      <div class="row">
+        <button class="icon-btn" id="btnBell">🔔<span class="dot" id="bellDot">0</span></button>
+        <button class="icon-btn" id="btnMore" aria-expanded="false" title="القائمة">⋮</button>
+      </div>
+    </header>
+
+    <div class="menu" id="menuBox">
+      <div class="menu-head">
+        <div style="font-weight:900;font-size:.9rem;" id="menuOwner">زكرياء الدواويس</div>
+        <div class="muted" id="menuEmail">contact@madar-qism.local</div>
+      </div>
+      <button id="mProfile">👤 الملف الشخصي <span>›</span></button>
+      <button id="mSettings">⚙️ الإعدادات والنسخ الاحتياطي <span>›</span></button>
+      <button id="mCode">🔑 كود التطبيق والإيمايل <span>›</span></button>
+      <button id="mPrint">🖨️ طباعة تقرير القسم (A4)</button>
+      <div class="menu-sep"></div>
+      <button id="mReset" style="color:var(--danger);">♻️ إعادة ضبط البيانات</button>
+    </div>
+
+    <section class="card" style="padding:10px;">
+      <div class="modes" id="modeBar">
+        <button class="mode-btn active" data-mode="teacher">🎓 وضع الأستاذ</button>
+        <button class="mode-btn" data-mode="student">👥 فضاء التلميذ</button>
+      </div>
+    </section>
+
+    <section class="card" id="teacherNavCard">
+      <div class="nav" id="navGrid">
+        <button class="nav-btn active" data-tab="classes">⊞ الأقسام والأفواج</button>
+        <button class="nav-btn" data-tab="students">👥 التلاميذ <span class="chip" id="chipStudents">0</span></button>
+        <button class="nav-btn" data-tab="requests">🛡️ الطلبات <span class="chip rose" id="chipReq">0</span></button>
+        <button class="nav-btn" data-tab="tasks">📖 المهام</button>
+        <button class="nav-btn" data-tab="grading">✨ التصحيح</button>
+        <button class="nav-btn" data-tab="attendance">📋 الحضور</button>
+      </div>
+      <select class="select" id="classFilter"></select>
+    </section>
+
+    <section class="card" style="border:2px solid #c7d2fe;">
+      <div class="row between">
+        <h2 style="margin:0;font-size:1rem;font-weight:900;" id="stageTitle">الأقسام والأفواج</h2>
+        <button class="btn" id="btnSheet">⤢ نافذة فورية</button>
+      </div>
+      <div id="stageBody" style="display:grid;gap:10px;"></div>
+    </section>
+
+    <section class="kpis">
+      <div class="kpi"><span class="muted">الأقسام</span><strong id="kClasses">0</strong></div>
+      <div class="kpi"><span class="muted">التلاميذ</span><strong id="kStudents">0</strong></div>
+      <div class="kpi"><span class="muted">الطلبات</span><strong id="kReq">0</strong></div>
+    </section>
+  </div>
+
+  <div class="backdrop" id="backdrop">
+    <div class="sheet">
+      <div class="row between" style="border-bottom:1px solid var(--line);padding-bottom:8px;">
+        <strong id="sheetTitle">نافذة</strong>
+        <button class="btn" id="btnCloseSheet">✕ إغلاق</button>
+      </div>
+      <div id="sheetBody" style="display:grid;gap:10px;"></div>
+    </div>
+  </div>
+
+  <section class="print-area" id="printArea"></section>
+  <div class="toast" id="toast"></div>
+
+  <script>
+    (function () {
+      const errBox = document.getElementById("errBox");
+      window.addEventListener("error", function (ev) {
+        errBox.style.display = "block";
+        errBox.textContent = "خطأ: " + (ev.message || "غير معروف");
+      });
+
+      const KEY = "mq_v20_data";
+      const mem = { raw: "" };
+      const sessionFiles = {};
+
+      function safeGet() { try { return localStorage.getItem(KEY) || mem.raw; } catch (e) { return mem.raw; } }
+      function safeSet(val) { mem.raw = val; try { localStorage.setItem(KEY, val); } catch (e) {} }
+
+      const defaultState = () => ({
+        mode: "teacher",
+        tab: "classes",
+        filter: "all",
+        search: "",
+        owner: { name: "زكرياء الدواويس", email: "contact@madar-qism.local", code: "MQ-V20-2026", year: "2026/2027" },
+        classes: [
+          { id: "c1", name: "الأولى باك علوم", code: "MQ-1B-01" },
+          { id: "c2", name: "الجذع المشترك علوم", code: "MQ-TC-02" }
+        ],
+        students: [
+          { id: "s1", name: "ياسين العمراني", classId: "c1", grade: "16/20", note: "ممتاز" },
+          { id: "s2", name: "سلمى بنعلي", classId: "c1", grade: "15/20", note: "منضبطة" },
+          { id: "s3", name: "أنس الفاسي", classId: "c2", grade: "13/20", note: "متابعة" }
+        ],
+        requests: [{ id: "r1", name: "عمر المنصوري", classId: "c1" }],
+        tasks: [
+          { id: "t1", classId: "c1", title: "تحليل وثيقة تاريخية", desc: "اقرأ الوثيقة واستخرج الفكرة العامة.", link: "", attachments: [] }
+        ],
+        draftAttachments: []
+      });
+
+      let state = loadState();
+      let historyStack = [state.tab];
+      let sheetMode = null;
+      let exportMeta = { filename: "", mime: "text/plain", content: "", downloadAttempted: false };
+
+      function loadState() {
+        try {
+          const parsed = JSON.parse(safeGet() || "null");
+          if (!parsed || !Array.isArray(parsed.classes) || !parsed.classes.length) return defaultState();
+          return Object.assign(defaultState(), parsed, {
+            owner: Object.assign(defaultState().owner, parsed.owner || {}),
+            draftAttachments: []
+          });
+        } catch (e) { return defaultState(); }
+      }
+
+      function toast(msg) {
+        const t = document.getElementById("toast");
+        t.textContent = msg; t.classList.add("show");
+        clearTimeout(t._timer);
+        t._timer = setTimeout(() => t.classList.remove("show"), 2000);
+      }
+
+      function esc(v) { return String(v == null ? "" : v).replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m])); }
+      function cname(id) { const c = state.classes.find(x => x.id === id); return c ? c.name : "قسم غير محدد"; }
+      function fmtSize(bytes) { return bytes < 1024 * 1024 ? Math.round(bytes / 1024) + " KB" : (bytes / (1024 * 1024)).toFixed(1) + " MB"; }
+
+      function copyVal(text, label) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(() => toast(label || "تم النسخ")).catch(() => toast(label || "تم النسخ"));
+        } else { toast(label || "تم النسخ"); }
+      }
+
+      function triggerDownload(content, filename, mime) {
+        try {
+          const blob = new Blob([content], { type: mime });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url; a.download = filename;
+          document.body.appendChild(a); a.click(); a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 1200);
+          return true;
+        } catch (e) { return false; }
+      }
+
+      function runExport(kind) {
+        if (kind === "csv") {
+          const rows = state.filter === "all" ? state.students : state.students.filter(s => s.classId === state.filter);
+          const content = "\uFEFF" + [["التلميذ","القسم","النقطة","الملاحظة"], ...rows.map(s => [s.name, cname(s.classId), s.grade, s.note])]
+            .map(r => r.map(v => '"' + String(v).replace(/"/g, '""') + '"').join(",")).join("\n");
+          const ok = triggerDownload(content, "grades-v20.csv", "text/csv;charset=utf-8;");
+          exportMeta = { filename: "grades-v20.csv", mime: "text/csv;charset=utf-8;", content, downloadAttempted: ok };
+        } else {
+          const content = JSON.stringify(Object.assign({}, state, { draftAttachments: [] }), null, 2);
+          const ok = triggerDownload(content, "madar-v20.json", "application/json");
+          exportMeta = { filename: "madar-v20.json", mime: "application/json", content, downloadAttempted: ok };
+        }
+        openSheet("export");
+        toast("تم توليد " + exportMeta.filename + " بنجاح");
+      }
+
+      function readFiles(fileList) {
+        const files = Array.from(fileList || []);
+        if (!files.length) return;
+        files.forEach(file => {
+          const id = "f_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
+          const isVideo = file.type.startsWith("video/");
+          const isImage = file.type.startsWith("image/");
+          const canPersist = !isVideo && file.size <= 1.5 * 1024 * 1024;
+          if (isVideo || !canPersist) {
+            const url = URL.createObjectURL(file);
+            sessionFiles[id] = url;
+            state.draftAttachments.push({ id, name: file.name, type: file.type || "application/octet-stream", size: file.size, kind: isVideo ? "video" : "file", url, ephemeral: true });
+            render(); toast("تم إرفاق " + file.name); return;
+          }
+          const reader = new FileReader();
+          reader.onload = () => {
+            state.draftAttachments.push({ id, name: file.name, type: file.type || "application/octet-stream", size: file.size, kind: isImage ? "image" : "file", dataUrl: reader.result, ephemeral: false });
+            render(); toast("تم إرفاق " + file.name);
+          };
+          reader.readAsDataURL(file);
+        });
+      }
+
+      function renderAttachments(atts) {
+        if (!atts || !atts.length) return "";
+        return `<div style="display:grid;gap:8px;">` + atts.map(a => {
+          const src = a.dataUrl || sessionFiles[a.id] || a.url || "";
+          if (a.kind === "image" && src) return `<div class="item" style="padding:8px;background:#fff;"><div class="row between"><strong style="font-size:.82rem;">🖼️ ${esc(a.name)}</strong><span class="muted">${fmtSize(a.size || 0)}</span></div><img class="att-img" src="${src}" alt="${esc(a.name)}" /><a class="btn" href="${src}" download="${esc(a.name)}">⬇ تحميل الصورة</a></div>`;
+          if (a.kind === "video") {
+            if (!src) return `<div class="item" style="padding:8px;background:#fff;"><span class="chip warn">🎬 ${esc(a.name)} — فيديو الجلسة السابقة</span></div>`;
+            return `<div class="item" style="padding:8px;background:#fff;"><div class="row between"><strong style="font-size:.82rem;">🎬 ${esc(a.name)}</strong><span class="chip ok">فيديو جاهز</span></div><video class="att-vid" controls src="${src}"></video></div>`;
+          }
+          return `<div class="item" style="padding:8px;background:#fff;"><div class="row between"><strong style="font-size:.82rem;">📄 ${esc(a.name)}</strong><span class="muted">${fmtSize(a.size || 0)}</span></div>${src ? `<a class="btn" href="${src}" download="${esc(a.name)}">⬇ تحميل الوثيقة</a>` : `<span class="muted">ملف كبير غير محفوظ محلياً</span>`}</div>`;
+        }).join("") + `</div>`;
+      }
+
+      function buildStageContent() {
+        const rows = state.filter === "all" ? state.students : state.students.filter(s => s.classId === state.filter);
+        const defaultCid = state.filter === "all" ? state.classes[0].id : state.filter;
+        const opts = state.classes.map(c => `<option value="${esc(c.id)}" ${c.id===defaultCid?"selected":""}>${esc(c.name)}</option>`).join("");
+
+        if (state.mode === "student") {
+          const list = state.filter === "all" ? state.tasks : state.tasks.filter(t => t.classId === state.filter);
+          return list.length ? list.map(t => `<div class="item"><div class="row between"><strong>${esc(t.title)}</strong><span class="chip ok">${esc(cname(t.classId))}</span></div>${t.desc ? `<div class="muted">${esc(t.desc)}</div>` : ""}${t.link ? `<a class="btn" href="${esc(t.link)}" target="_blank" rel="noopener">🔗 فتح الرابط الخارجي</a>` : ""}${renderAttachments(t.attachments)}</div>`).join("") : `<div class="muted">لا توجد مهام منشورة.</div>`;
+        }
+        if (state.tab === "tasks") {
+          return `<div class="grid2"><input class="input" id="inTask" placeholder="عنوان المهمة" /><select class="select" id="inTClass">${opts}</select></div><textarea class="textarea" id="inTDesc" placeholder="تعليمات أو شرح مختصر للتلاميذ..."></textarea><input class="input" id="inTLink" placeholder="رابط فيديو/ملف خارجي (اختياري)" /><div class="item" style="background:#fff;"><div class="row between"><strong>📎 إرفاق وثيقة / صورة / فيديو</strong><label class="btn primary" style="cursor:pointer;">اختيار ملفات<input type="file" id="inTFiles" multiple accept="image/*,video/*,.pdf,.doc,.docx,.ppt,.pptx,.txt,.xls,.xlsx" hidden /></label></div>${state.draftAttachments.length ? `<div class="row">${state.draftAttachments.map(a => `<span class="chip ok">${esc(a.name)} <button type="button" style="border:0;background:none;cursor:pointer;font-weight:900;" data-rm-att="${esc(a.id)}">✕</button></span>`).join("")}</div>` : ""}</div><button class="btn ok" id="btnAddTask">+ نشر المهمة للتلاميذ</button>` +
+            state.tasks.map(t => `<div class="item"><div class="row between"><strong>${esc(t.title)}</strong><div class="row"><span class="chip">${esc(cname(t.classId))}</span><button class="btn danger" data-del-t="${esc(t.id)}">حذف</button></div></div>${t.desc ? `<div class="muted">${esc(t.desc)}</div>` : ""}${t.link ? `<a class="btn" href="${esc(t.link)}" target="_blank" rel="noopener">🔗 رابط مرفق</a>` : ""}${renderAttachments(t.attachments)}</div>`).join("");
+        }
+        if (state.tab === "classes") return `<div class="grid2"><input class="input" id="inCName" placeholder="اسم القسم الجديد" /><input class="input" id="inCCode" placeholder="رمز القسم" /></div><button class="btn primary" id="btnAddClass">+ إضافة قسم</button>` + state.classes.map(c => `<div class="item"><div class="row between"><div><strong>${esc(c.name)}</strong><div class="muted">${esc(c.code)}</div></div><button class="btn danger" data-del-c="${esc(c.id)}">حذف</button></div></div>`).join("");
+        if (state.tab === "students") {
+          const q = state.search.trim().toLowerCase();
+          const list = q ? rows.filter(s => s.name.toLowerCase().includes(q)) : rows;
+          return `<div class="grid2"><input class="input" id="inSName" placeholder="اسم التلميذ" /><select class="select" id="inSClass">${opts}</select></div><button class="btn primary" id="btnAddStudent">+ إضافة تلميذ</button><input class="input" id="inSearch" placeholder="بحث..." value="${esc(state.search)}" />` + list.map(s => `<div class="item"><div class="row between"><div><strong>${esc(s.name)}</strong><div class="muted">${esc(cname(s.classId))} • ${esc(s.note)}</div></div><div class="row"><span class="chip ok">${esc(s.grade)}</span><button class="btn danger" data-del-s="${esc(s.id)}">حذف</button></div></div></div>`).join("");
+        }
+        if (state.tab === "requests") return state.requests.length ? state.requests.map(r => `<div class="item"><div class="row between"><div><strong>${esc(r.name)}</strong> <span class="muted">${esc(cname(r.classId))}</span></div><div class="row"><button class="btn ok" data-app="${esc(r.id)}">قبول</button><button class="btn danger" data-rej="${esc(r.id)}">رفض</button></div></div></div>`).join("") : `<div class="muted">لا توجد طلبات.</div>`;
+        if (state.tab === "grading") return rows.map(s => `<div class="item"><strong>${esc(s.name)}</strong><div class="grid2"><input class="input" data-g="${esc(s.id)}" value="${esc(s.grade)}" /><input class="input" data-n="${esc(s.id)}" value="${esc(s.note)}" /></div></div>`).join("") + `<div class="row"><button class="btn ok" id="btnSaveGrades">حفظ النقط</button><button class="btn" id="btnCsv">تصدير CSV</button></div>`;
+        return rows.map(s => `<div class="item"><div class="row between"><strong>${esc(s.name)}</strong><span class="chip ok">حاضر</span></div></div>`).join("");
+      }
+
+      function renderSheet() {
+        const title = document.getElementById("sheetTitle");
+        const body = document.getElementById("sheetBody");
+        if (sheetMode === "profile") {
+          title.textContent = "الملف الشخصي";
+          body.innerHTML = `<input class="input" id="inOwnName" value="${esc(state.owner.name)}" /><input class="input" id="inOwnEmail" value="${esc(state.owner.email)}" /><input class="input" id="inOwnYear" value="${esc(state.owner.year)}" /><button class="btn ok" id="btnSaveOwn">حفظ</button>`;
+        } else if (sheetMode === "settings") {
+          title.textContent = "الإعدادات والنسخ الاحتياطي";
+          body.innerHTML = `<div class="row"><button class="btn primary" id="btnExpJson">تصدير JSON</button><button class="btn ok" id="btnCsv">تصدير النقط CSV</button><label class="btn" style="cursor:pointer;">استيراد JSON<input type="file" id="inImpJson" accept=".json" hidden /></label></div>`;
+        } else if (sheetMode === "code") {
+          title.textContent = "كود التطبيق والإيمايل";
+          body.innerHTML = `<div class="item"><strong>الكود:</strong> <code>${esc(state.owner.code)}</code></div><div class="item"><strong>الإيمايل:</strong> ${esc(state.owner.email)}</div><button class="btn primary" data-copy="${esc(state.owner.code)}">نسخ الكود</button>`;
+        } else if (sheetMode === "export") {
+          const lines = exportMeta.content ? exportMeta.content.split("\n").length : 0;
+          title.textContent = "محتوى التصدير — " + (exportMeta.filename || "ملف");
+          body.innerHTML = `
+            <div class="row between">
+              <span class="chip ok">الزر فعّال • ${lines} سطر • ${fmtSize(new Blob([exportMeta.content || ""]).size)}</span>
+              <span class="muted">${exportMeta.downloadAttempted ? "تم طلب التنزيل (راجع Downloads)" : "وضع النسخ المباشر"}</span>
+            </div>
+            <div class="row">
+              <button class="btn primary" id="btnCopyExport">نسخ المحتوى</button>
+              <button class="btn ok" id="btnShareExport">مشاركة / حفظ</button>
+              <button class="btn" id="btnRetryDl">إعادة محاولة التنزيل</button>
+            </div>
+            <textarea class="textarea" rows="8" readonly>${esc(exportMeta.content)}</textarea>
+          `;
+        } else {
+          title.textContent = "النافذة الفورية";
+          body.innerHTML = buildStageContent();
+        }
+      }
+
+      function openSheet(mode) { sheetMode = mode; closeMenu(); document.getElementById("backdrop").classList.add("open"); renderSheet(); }
+      function closeMenu() { const m = document.getElementById("menuBox"); m.classList.remove("open"); document.getElementById("btnMore").setAttribute("aria-expanded", "false"); }
+
+      function render() {
+        document.getElementById("btnBack").disabled = historyStack.length <= 1;
+        document.getElementById("hdrSub").textContent = state.owner.name + " • " + state.owner.year;
+        document.getElementById("menuOwner").textContent = state.owner.name;
+        document.getElementById("menuEmail").textContent = state.owner.email;
+        document.getElementById("teacherNavCard").style.display = state.mode === "teacher" ? "grid" : "none";
+        document.querySelectorAll("#modeBar .mode-btn").forEach(b => b.classList.toggle("active", b.dataset.mode === state.mode));
+        document.querySelectorAll("#navGrid .nav-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === state.tab));
+
+        const flt = document.getElementById("classFilter");
+        flt.innerHTML = `<option value="all">جميع الأقسام (${state.classes.length})</option>` + state.classes.map(c => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join("");
+        flt.value = state.classes.some(c => c.id === state.filter) ? state.filter : "all";
+        state.filter = flt.value;
+
+        const filteredStudents = state.filter === "all" ? state.students : state.students.filter(s => s.classId === state.filter);
+        document.getElementById("kClasses").textContent = state.classes.length;
+        document.getElementById("kStudents").textContent = filteredStudents.length;
+        document.getElementById("kReq").textContent = state.requests.length;
+        document.getElementById("chipStudents").textContent = state.students.length;
+        document.getElementById("chipReq").textContent = state.requests.length;
+        document.getElementById("bellDot").textContent = state.requests.length;
+
+        const names = { classes:"الأقسام والأفواج", students:"التلاميذ", requests:"الطلبات", tasks:"المهام", grading:"التصحيح", attendance:"الحضور" };
+        document.getElementById("stageTitle").textContent = state.mode === "student" ? "المهام المتاحة للتلاميذ" : (names[state.tab] || "مدار القسم");
+        document.getElementById("stageBody").innerHTML = buildStageContent();
+        if (sheetMode) renderSheet();
+
+        const toSave = Object.assign({}, state, {
+          draftAttachments: [],
+          tasks: state.tasks.map(t => Object.assign({}, t, { attachments: (t.attachments || []).map(a => a.ephemeral ? Object.assign({}, a, { url: "" }) : a) }))
+        });
+        safeSet(JSON.stringify(toSave));
+      }
+
+      function handleClicks(e) {
+        const t = e.target;
+        if (t.id === "btnCsv") return runExport("csv");
+        if (t.id === "btnExpJson") return runExport("json");
+        if (t.id === "btnCopyExport") return copyVal(exportMeta.content, "تم نسخ محتوى " + exportMeta.filename);
+        if (t.id === "btnRetryDl") { const ok = triggerDownload(exportMeta.content, exportMeta.filename, exportMeta.mime); toast(ok ? "تمت إعادة طلب التنزيل" : "استخدم النسخ أو المشاركة"); return; }
+        if (t.id === "btnShareExport") {
+          if (navigator.share) {
+            const file = new File([exportMeta.content], exportMeta.filename || "export.txt", { type: exportMeta.mime || "text/plain" });
+            const payload = navigator.canShare && navigator.canShare({ files: [file] }) ? { files: [file], title: exportMeta.filename } : { title: exportMeta.filename, text: exportMeta.content };
+            navigator.share(payload).then(() => toast("تمت المشاركة")).catch(() => copyVal(exportMeta.content, "تم النسخ"));
+          } else { copyVal(exportMeta.content, "تم النسخ إلى الحافظة"); }
+          return;
+        }
+        if (t.id === "btnAddTask") {
+          const title = (document.getElementById("inTask").value || "").trim();
+          const cid = document.getElementById("inTClass").value || state.classes[0].id;
+          const desc = (document.getElementById("inTDesc").value || "").trim();
+          const link = (document.getElementById("inTLink").value || "").trim();
+          if (!title && !state.draftAttachments.length) return toast("أدخل عنواناً أو أرفق ملفاً");
+          state.tasks.unshift({ id:"t_"+Date.now(), classId:cid, title:title||"مهمة مرفقة", desc, link, attachments:state.draftAttachments.slice() });
+          state.draftAttachments = []; render(); return toast("تم نشر المهمة");
+        }
+        if (t.dataset.rmAtt) { state.draftAttachments = state.draftAttachments.filter(a => a.id !== t.dataset.rmAtt); render(); return; }
+        if (t.dataset.delT) { state.tasks = state.tasks.filter(x => x.id !== t.dataset.delT); render(); return toast("تم حذف المهمة"); }
+        if (t.id === "btnAddClass") { const name = (document.getElementById("inCName").value || "").trim(); const code = (document.getElementById("inCCode").value || "").trim() || ("MQ-" + String(Date.now()).slice(-4)); if (!name) return toast("أدخل اسم القسم"); state.classes.push({ id:"c_"+Date.now(), name, code }); render(); return toast("تمت الإضافة"); }
+        if (t.id === "btnAddStudent") { const name = (document.getElementById("inSName").value || "").trim(); const cid = document.getElementById("inSClass").value || state.classes[0].id; if (!name) return toast("أدخل اسم التلميذ"); state.students.push({ id:"s_"+Date.now(), name, classId:cid, grade:"—", note:"جديد" }); render(); return toast("تمت الإضافة"); }
+        if (t.id === "btnSaveGrades") { document.querySelectorAll("[data-g]").forEach(inp => { const s = state.students.find(x => x.id === inp.dataset.g); if (s) s.grade = inp.value.trim() || "—"; }); document.querySelectorAll("[data-n]").forEach(inp => { const s = state.students.find(x => x.id === inp.dataset.n); if (s) s.note = inp.value.trim(); }); render(); return toast("تم الحفظ"); }
+        if (t.id === "btnSaveOwn") { state.owner.name = (document.getElementById("inOwnName").value || "").trim() || state.owner.name; state.owner.email = (document.getElementById("inOwnEmail").value || "").trim() || state.owner.email; state.owner.year = (document.getElementById("inOwnYear").value || "").trim() || state.owner.year; render(); return toast("تم حفظ الملف الشخصي"); }
+        if (t.dataset.delC) { state.classes = state.classes.filter(c => c.id !== t.dataset.delC); render(); return toast("تم الحذف"); }
+        if (t.dataset.delS) { state.students = state.students.filter(s => s.id !== t.dataset.delS); render(); return toast("تم الحذف"); }
+        if (t.dataset.app) { const r = state.requests.find(x => x.id === t.dataset.app); if (r) state.students.push({ id:"s_"+Date.now(), name:r.name, classId:r.classId, grade:"—", note:"منضم" }); state.requests = state.requests.filter(x => x.id !== t.dataset.app); render(); return toast("تم القبول"); }
+        if (t.dataset.rej) { state.requests = state.requests.filter(x => x.id !== t.dataset.rej); render(); return toast("تم الرفض"); }
+        if (t.dataset.copy) return copyVal(t.dataset.copy, "تم النسخ");
+      }
+
+      const menu = document.getElementById("menuBox");
+      document.getElementById("btnMore").addEventListener("click", e => { e.stopPropagation(); const open = menu.classList.toggle("open"); e.currentTarget.setAttribute("aria-expanded", String(open)); });
+      document.addEventListener("click", e => { if (!e.target.closest("#menuBox") && !e.target.closest("#btnMore")) closeMenu(); });
+      document.getElementById("mProfile").addEventListener("click", () => openSheet("profile"));
+      document.getElementById("mSettings").addEventListener("click", () => openSheet("settings"));
+      document.getElementById("mCode").addEventListener("click", () => openSheet("code"));
+      document.getElementById("mPrint").addEventListener("click", () => {
+        closeMenu();
+        const cid = state.filter === "all" ? state.classes[0].id : state.filter;
+        const list = state.students.filter(s => s.classId === cid);
+        document.getElementById("printArea").innerHTML = `<h2>${esc(state.owner.name)} — ${esc(cname(cid))}</h2><table><thead><tr><th>التلميذ</th><th>النقطة</th><th>الملاحظة</th></tr></thead><tbody>${list.map(s=>`<tr><td>${esc(s.name)}</td><td>${esc(s.grade)}</td><td>${esc(s.note)}</td></tr>`).join("")}</tbody></table>`;
+        window.print();
+      });
+      document.getElementById("mReset").addEventListener("click", () => { closeMenu(); safeSet(""); state = defaultState(); historyStack = [state.tab]; render(); toast("تمت إعادة الضبط"); });
+
+      document.getElementById("stageBody").addEventListener("click", handleClicks);
+      document.getElementById("sheetBody").addEventListener("click", handleClicks);
+      document.getElementById("modeBar").addEventListener("click", e => { const b = e.target.closest("[data-mode]"); if (!b) return; state.mode = b.dataset.mode; render(); });
+      document.getElementById("navGrid").addEventListener("click", e => { const b = e.target.closest("[data-tab]"); if (!b) return; state.mode = "teacher"; state.tab = b.dataset.tab; if (historyStack[historyStack.length - 1] !== state.tab) historyStack.push(state.tab); render(); });
+      document.getElementById("classFilter").addEventListener("change", e => { state.filter = e.target.value; render(); });
+      document.getElementById("btnHome").addEventListener("click", () => { state.mode = "teacher"; state.tab = "classes"; render(); });
+      document.getElementById("btnBack").addEventListener("click", () => { if (historyStack.length > 1) { historyStack.pop(); state.tab = historyStack[historyStack.length - 1]; render(); } });
+      document.getElementById("btnBell").addEventListener("click", () => { state.mode = "teacher"; state.tab = "requests"; render(); });
+      document.getElementById("btnSheet").addEventListener("click", () => openSheet("tab"));
+      document.getElementById("btnCloseSheet").addEventListener("click", () => { sheetMode = null; document.getElementById("backdrop").classList.remove("open"); });
+      document.getElementById("backdrop").addEventListener("click", e => { if (e.target.id === "backdrop") { sheetMode = null; document.getElementById("backdrop").classList.remove("open"); } });
+      document.addEventListener("change", e => {
+        if (e.target.id === "inTFiles") readFiles(e.target.files);
+        if (e.target.id === "inImpJson" && e.target.files[0]) {
+          const r = new FileReader();
+          r.onload = () => { try { const p = JSON.parse(r.result); state = Object.assign(defaultState(), p, { owner: Object.assign(defaultState().owner, p.owner || {}), draftAttachments: [] }); render(); toast("تم الاستيراد"); } catch { toast("ملف غير صالح"); } };
+          r.readAsText(e.target.files[0]);
+        }
+      });
+      document.addEventListener("input", e => { if (e.target.id === "inSearch") { state.search = e.target.value; const pos = e.target.selectionStart; render(); const inp = document.getElementById("inSearch"); if (inp) { inp.focus(); inp.setSelectionRange(pos, pos); } } });
+
+      render();
+    })();
+  </script>
+</body>
+</html>
